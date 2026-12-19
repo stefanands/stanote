@@ -1,10 +1,15 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type {
   AssistantEvent,
+  LoginState,
   ProviderInfo,
   ProviderStatus,
   RadioState,
   SearchMatch,
+  SessionRestore,
+  SkillList,
+  StoredThread,
+  ThreadMeta,
   Tier,
   TreeNode,
   WorkspaceInfo
@@ -41,16 +46,43 @@ const api = {
     query: (root: string, query: string): Promise<SearchMatch[]> =>
       ipcRenderer.invoke('search:query', root, query)
   },
-  /** Assistants (Claude…) : chaque appel désigne le fournisseur par son id. */
+  /** Assistants (Claude…) : les conversations sont désignées par l'id de leur fil. */
   assistant: {
     providers: (): Promise<ProviderInfo[]> => ipcRenderer.invoke('assistant:providers'),
     status: (id: string): Promise<ProviderStatus> => ipcRenderer.invoke('assistant:status', id),
-    send: (id: string, prompt: string, cwd: string, tier: Tier): Promise<void> =>
-      ipcRenderer.invoke('assistant:send', id, prompt, cwd, tier),
-    cancel: (id: string): Promise<void> => ipcRenderer.invoke('assistant:cancel', id),
-    reset: (id: string): Promise<void> => ipcRenderer.invoke('assistant:reset', id),
-    onEvent: (cb: (msg: { providerId: string; event: AssistantEvent }) => void): (() => void) =>
-      on<{ providerId: string; event: AssistantEvent }>('assistant:event', cb)
+    skills: (id: string, cwd: string): Promise<SkillList> =>
+      ipcRenderer.invoke('assistant:skills', id, cwd),
+    /** Envoie un message dans un fil ; le fil est créé à la première demande. */
+    send: (
+      threadId: string,
+      providerId: string,
+      prompt: string,
+      cwd: string,
+      tier: Tier,
+      restore?: SessionRestore
+    ): Promise<void> =>
+      ipcRenderer.invoke('assistant:send', threadId, providerId, prompt, cwd, tier, restore),
+    cancel: (threadId: string): Promise<void> => ipcRenderer.invoke('assistant:cancel', threadId),
+    /** Oublie la session d'un fil (nouvelle conversation, fil supprimé). */
+    dispose: (threadId: string): Promise<void> => ipcRenderer.invoke('assistant:dispose', threadId),
+    onEvent: (cb: (msg: { threadId: string; event: AssistantEvent }) => void): (() => void) =>
+      on<{ threadId: string; event: AssistantEvent }>('assistant:event', cb),
+    /** Connexion sans terminal : ouvre la page du fournisseur, suit l'avancement. */
+    login: (providerId: string): Promise<void> => ipcRenderer.invoke('assistant:login', providerId),
+    /** Code affiché par la page de connexion ; faux si refusé. */
+    loginCode: (providerId: string, code: string): Promise<boolean> =>
+      ipcRenderer.invoke('assistant:loginCode', providerId, code),
+    loginCancel: (providerId: string): Promise<void> =>
+      ipcRenderer.invoke('assistant:loginCancel', providerId),
+    onLogin: (cb: (msg: { providerId: string; state: LoginState }) => void): (() => void) =>
+      on<{ providerId: string; state: LoginState }>('assistant:login', cb)
+  },
+  /** Fils de conversation conservés entre deux lancements. */
+  threads: {
+    list: (cwd: string): Promise<ThreadMeta[]> => ipcRenderer.invoke('threads:list', cwd),
+    load: (id: string): Promise<StoredThread | null> => ipcRenderer.invoke('threads:load', id),
+    save: (thread: StoredThread): Promise<void> => ipcRenderer.invoke('threads:save', thread),
+    delete: (id: string): Promise<void> => ipcRenderer.invoke('threads:delete', id)
   },
   radio: {
     getState: (): Promise<RadioState> => ipcRenderer.invoke('radio:getState'),

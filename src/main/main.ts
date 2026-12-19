@@ -114,6 +114,7 @@ import { registerFsHandlers, disposeFsForWebContents } from './fs'
 import { registerPtyHandlers, disposePtyForWebContents } from './pty'
 import { registerSearchHandlers, disposeSearchForWebContents } from './search'
 import { registerAssistantHandlers, disposeAssistantForWebContents } from './assistant'
+import { registerThreadHandlers } from './threads'
 import { htmlCharset, withLinkRelay } from './docPage'
 import { registerBacklinkHandler, registerLinkHandlers } from './links'
 import { registerContextMenu } from './contextMenu'
@@ -303,6 +304,7 @@ app.whenReady().then(async () => {
   registerPtyHandlers()
   registerSearchHandlers()
   registerAssistantHandlers()
+  registerThreadHandlers()
   registerLinkHandlers()
   registerBacklinkHandler()
   registerRadioHandlers()

@@ -4,6 +4,7 @@ import type { ProviderInfo, Tier } from '../../../shared/types'
 import {
   effectiveTier,
   isInstalled,
+  useActiveLogin,
   useActiveProvider,
   useActiveThread,
   useAssistant,
@@ -13,6 +14,7 @@ import { useWorkspace } from '../../stores/workspace'
 import { useI18n, useT } from '../../i18n'
 import { lookOf } from '../../lib/providers'
 import Icon, { type IconName } from '../Icon'
+import { useComposerSuggest } from './ComposerSuggest'
 
 /** Fil regroupé : les traces d'outils consécutives forment un bloc repliable. */
 type Block = { kind: 'msg'; msg: AssistantMessage } | { kind: 'tools'; items: AssistantMessage[] }
@@ -54,7 +56,7 @@ function toolLabel(name: string, locale: 'fr' | 'en'): string {
 
 const TIER_UI: { tier: Tier; icon: IconName; label: 'tierFast' | 'tierStandard' | 'tierReasoning' }[] =
   [
-    { tier: 'fast', icon: 'key', label: 'tierFast' },
+    { tier: 'fast', icon: 'bolt', label: 'tierFast' },
     { tier: 'standard', icon: 'robot', label: 'tierStandard' },
     { tier: 'reasoning', icon: 'brain', label: 'tierReasoning' }
   ]
@@ -120,6 +122,88 @@ function TierButton({ provider }: { provider: ProviderInfo }): JSX.Element | nul
   )
 }
 
+/** Connexion sans terminal : un bouton ouvre la page du fournisseur dans le
+ *  navigateur ; si la page affiche un code, on le colle ici. */
+function LoginNotice({ provider }: { provider: ProviderInfo }): JSX.Element {
+  const t = useT()
+  const login = useActiveLogin()
+  const [code, setCode] = useState('')
+  const look = lookOf(provider.id)
+  const name = provider.name
+  const { startLogin, submitLoginCode, cancelLogin } = useAssistant.getState()
+
+  // Chaque nouvelle tentative repart d'un champ vide.
+  useEffect(() => {
+    if (login.phase !== 'waiting') setCode('')
+  }, [login.phase])
+
+  const sendCode = async (): Promise<void> => {
+    if (code.trim() && (await submitLoginCode(provider.id, code))) setCode('')
+  }
+
+  if (login.phase === 'starting' || login.phase === 'waiting') {
+    const checking = login.phase === 'waiting' && login.codeSent
+    return (
+      <div className="assistant-login-notice login-flow">
+        <div className="assistant-login-line">
+          <Icon name={look.icon} size={12} />
+          <span>
+            {login.phase === 'starting'
+              ? t('assistantLoginStarting')
+              : checking
+                ? t('assistantLoginChecking')
+                : t('assistantLoginWaiting')}
+          </span>
+          {login.phase === 'waiting' && !checking && (
+            <button className="link-btn" onClick={() => window.open(login.url, '_blank')}>
+              {t('assistantLoginReopen')}
+            </button>
+          )}
+          <button className="link-btn" onClick={() => cancelLogin(provider.id)}>
+            {t('assistantLoginCancel')}
+          </button>
+        </div>
+        {login.phase === 'waiting' && login.needsCode && !checking && (
+          <div className="assistant-login-code">
+            <span className="hint">{t('assistantLoginCodeHint')}</span>
+            <input
+              className="assistant-login-input"
+              value={code}
+              autoFocus
+              spellCheck={false}
+              placeholder={t('assistantLoginCodePlaceholder')}
+              onChange={(e) => setCode(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void sendCode()
+              }}
+            />
+            <button className="link-btn" disabled={!code.trim()} onClick={() => void sendCode()}>
+              {t('assistantLoginCodeSend')}
+            </button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const failure =
+    login.phase === 'error'
+      ? login.message === 'not-found'
+        ? t('assistantLoginNotFound', { name })
+        : t('assistantLoginFailed', { message: login.message })
+      : null
+
+  return (
+    <div className="assistant-login-notice">
+      <Icon name={look.icon} size={12} />
+      <span>{failure ?? t('assistantLoginPrompt', { name })}</span>
+      <button className="link-btn" onClick={() => startLogin(provider.id)}>
+        {failure ? t('assistantLoginRetry') : t('assistantLogin')}
+      </button>
+    </div>
+  )
+}
+
 /** Au-delà, le champ cesse de grandir et défile. */
 const INPUT_MAX_HEIGHT = 168
 
@@ -177,12 +261,18 @@ function ProviderPicker({ providers }: { providers: ProviderInfo[] }): JSX.Eleme
   )
 }
 
-/** Conversation avec l'assistant branché — occupe le panneau terminal en mode assistant. */
+/** Panneau assistant : la conversation du fil ouvert (la liste des fils vit
+ *  dans la barre latérale). */
 export default function AssistantPane(): JSX.Element {
+  return <AssistantBody />
+}
+
+/** Conversation du fil ouvert, ou écran de choix du fournisseur. */
+function AssistantBody(): JSX.Element {
   const t = useT()
   const locale = useI18n((s) => s.locale)
   const { providers, picking, send, cancel } = useAssistant()
-  const { messages, busy, currentTool } = useActiveThread()
+  const { id: threadId, messages, busy, currentTool } = useActiveThread()
   const active = useActiveProvider()
   const rootName = useWorkspace((s) => s.rootName)
   const rootPath = useWorkspace((s) => s.rootPath)
@@ -190,6 +280,14 @@ export default function AssistantPane(): JSX.Element {
   const [openTools, setOpenTools] = useState<Set<number>>(new Set())
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const suggest = useComposerSuggest({
+    input,
+    setInput,
+    inputRef,
+    providerId: active?.id ?? null,
+    rootPath,
+    threadId
+  })
 
   // Détection à chaque ouverture du panneau, pas une seule fois par lancement :
   // l'utilisateur revient souvent ici juste après avoir installé ou connecté.
@@ -268,12 +366,13 @@ export default function AssistantPane(): JSX.Element {
     const text = input.trim()
     if (!text || busy || !rootPath) return
     setInput('')
-    send(text)
+    send(text, suggest.takeMentions(text))
   }
 
   return (
     <div className="assistant-pane">
-      {(needsLogin || needsSetup) && (
+      {needsLogin && active.canLogin && <LoginNotice provider={active} />}
+      {((needsLogin && !active.canLogin) || needsSetup) && (
         <div className="assistant-login-notice">
           <Icon name={look.icon} size={12} />
           <span>
@@ -360,6 +459,7 @@ export default function AssistantPane(): JSX.Element {
         )}
       </div>
       <div className="assistant-input-row">
+        {suggest.popover}
         <textarea
           ref={inputRef}
           className="assistant-input"
@@ -368,7 +468,9 @@ export default function AssistantPane(): JSX.Element {
           placeholder={t('assistantPlaceholder')}
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          onSelect={suggest.onCaret}
           onKeyDown={(e) => {
+            if (suggest.onKeyDown(e)) return
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
               submit()

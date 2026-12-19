@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useWorkspace } from '../../stores/workspace'
 import { useTheme } from '../../stores/theme'
-import { isInstalled, useActiveProvider, useAssistant } from '../../stores/assistant'
+import { useUi } from '../../stores/ui'
+import { useTerminals } from '../../stores/terminals'
+import { isInstalled, useActiveProvider, useActiveThread, useAssistant } from '../../stores/assistant'
 import { useT } from '../../i18n'
 import { lookOf } from '../../lib/providers'
 import Icon from '../Icon'
@@ -45,50 +47,20 @@ function TerminalHostSlot({ id }: { id: string }): JSX.Element {
   return <div className="terminal-slot" ref={slotRef} />
 }
 
-let counter = 0
-const newTerminalId = (): string => `term-${++counter}`
-
-type PanelMode = 'terminal' | 'assistant'
-
-/* Le panneau s'ouvre sur l'assistant : le terminal seul intimide qui n'en a
-   pas l'habitude. Le dernier mode choisi est retenu, si bien qu'un habitué du
-   terminal le retrouve à chaque lancement. */
-const MODE_KEY = 'stanote:panelMode'
-
-function readMode(): PanelMode {
-  try {
-    return localStorage.getItem(MODE_KEY) === 'terminal' ? 'terminal' : 'assistant'
-  } catch {
-    return 'assistant'
-  }
-}
-
-function saveMode(mode: PanelMode): void {
-  try {
-    localStorage.setItem(MODE_KEY, mode)
-  } catch {
-    // préférence perdue au prochain lancement, sans conséquence
-  }
-}
-
 export default function TerminalPane(): JSX.Element {
   const t = useT()
   const theme = useTheme((s) => s.theme)
-  const [mode, setModeState] = useState<PanelMode>(readMode)
-  const setMode = (next: PanelMode): void => {
-    saveMode(next)
-    setModeState(next)
-  }
-  const assistantBusy = useAssistant((s) => (s.activeId ? s.threads[s.activeId]?.busy : false) ?? false)
+  const mode = useUi((s) => s.panelMode)
+  const setMode = useUi((s) => s.setPanelMode)
+  const assistantBusy = useActiveThread().busy
   const provider = useActiveProvider()
   // Un fournisseur désinstallé ne prête plus son nom ni sa couleur au panneau.
   const active = provider && isInstalled(provider) ? provider : null
   const look = lookOf(active?.id)
   /** plusieurs fournisseurs installés : le titre permet d'en changer */
   const canSwitch = useAssistant((s) => (s.providers ?? []).filter(isInstalled).length > 1)
-  /** onglets de terminal ; le premier est créé au montage */
-  const [terminals, setTerminals] = useState<string[]>(() => [newTerminalId()])
-  const [activeId, setActiveId] = useState<string>(() => terminals[0])
+  /** terminal affiché : les terminaux s'ouvrent et se choisissent comme des fils */
+  const terminal = useTerminals((s) => s.list.find((e) => e.id === s.activeId) ?? null)
 
   useEffect(() => setTerminalTheme(theme), [theme])
 
@@ -101,30 +73,18 @@ export default function TerminalPane(): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const addTerminal = (): void => {
-    const id = newTerminalId()
-    setTerminals((list) => [...list, id])
-    setActiveId(id)
-  }
+  // Mode terminal retenu d'un lancement précédent, mais aucun terminal ouvert
+  // dans cette session : on en ouvre un.
+  useEffect(() => {
+    if (mode === 'terminal' && !terminal) useTerminals.getState().show()
+  }, [mode, terminal])
 
   const closeTerminal = (id: string): void => {
-    setTerminals((list) => {
-      const rest = list.filter((t2) => t2 !== id)
-      // Le panneau garde toujours un terminal : on en recrée un si c'était le
-      // dernier, plutôt que d'afficher une zone vide.
-      const next = rest.length > 0 ? rest : [newTerminalId()]
-      setActiveId((current) => {
-        if (current !== id) return current
-        const i = list.indexOf(id)
-        return next[Math.min(i, next.length - 1)]
-      })
-      return next
-    })
+    useTerminals.getState().remove(id)
     disposeTerminal(id)
   }
 
-  const isTerminal = mode === 'terminal'
-  const multiple = terminals.length > 1
+  const isTerminal = mode === 'terminal' && terminal !== null
 
   return (
     <div
@@ -132,59 +92,39 @@ export default function TerminalPane(): JSX.Element {
       style={{ '--provider': look.color } as React.CSSProperties}
     >
       <div className="pane-header filetree-header">
-        {isTerminal && multiple ? (
-          // Plusieurs terminaux : le titre laisse place aux onglets.
-          <span className="term-tabs">
-            {terminals.map((id, i) => (
-              <span
-                key={id}
-                className={id === activeId ? 'term-tab active' : 'term-tab'}
-                onClick={() => setActiveId(id)}
-              >
-                <span className="term-tab-name">{`${t('terminal')} ${i + 1}`}</span>
-                <button
-                  className="term-tab-close"
-                  title={t('terminalClose')}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    closeTerminal(id)
-                  }}
-                >
-                  <Icon name="close" size={11} />
-                </button>
-              </span>
-            ))}
-          </span>
-        ) : (
-          <span className={isTerminal ? '' : 'assistant-title'}>
-            {isTerminal ? (
-              t('terminal')
-            ) : canSwitch ? (
-              <button
-                className="assistant-title-btn"
-                title={t('assistantSwitch')}
-                onClick={() => useAssistant.getState().setPicking(true)}
-              >
-                {active?.name ?? t('assistant')}
-              </button>
-            ) : (
-              (active?.name ?? t('assistant'))
-            )}
-          </span>
-        )}
+        <span className={isTerminal ? '' : 'assistant-title'}>
+          {isTerminal ? (
+            `${t('terminal')} ${terminal.n}`
+          ) : canSwitch ? (
+            <button
+              className="assistant-title-btn"
+              title={t('assistantSwitch')}
+              onClick={() => useAssistant.getState().setPicking(true)}
+            >
+              {active?.name ?? t('assistant')}
+              <Icon name="chevron-down" size={10} />
+            </button>
+          ) : (
+            (active?.name ?? t('assistant'))
+          )}
+        </span>
 
         <span className="pane-header-actions">
           {isTerminal ? (
             <>
-              <button className="icon-btn" title={t('terminalNew')} onClick={addTerminal}>
-                <Icon name="new-tab" size={17} />
-              </button>
               <button
                 className="icon-btn"
                 title={t('restartTerminal')}
-                onClick={() => restartTerminal(activeId)}
+                onClick={() => restartTerminal(terminal.id)}
               >
                 <Icon name="refresh" size={17} />
+              </button>
+              <button
+                className="icon-btn"
+                title={t('terminalClose')}
+                onClick={() => closeTerminal(terminal.id)}
+              >
+                <Icon name="close" size={15} />
               </button>
               <button
                 className={
@@ -201,8 +141,8 @@ export default function TerminalPane(): JSX.Element {
               {active && (
                 <button
                   className="icon-btn"
-                  title={t('assistantNew')}
-                  onClick={() => useAssistant.getState().reset()}
+                  title={t('threadNew')}
+                  onClick={() => useAssistant.getState().newThread()}
                 >
                   <Icon name="new-tab" size={17} />
                 </button>
@@ -210,7 +150,7 @@ export default function TerminalPane(): JSX.Element {
               <button
                 className="icon-btn"
                 title={t('backToTerminal')}
-                onClick={() => setMode('terminal')}
+                onClick={() => useTerminals.getState().show()}
               >
                 <Icon name="terminal" size={17} />
               </button>
@@ -218,7 +158,7 @@ export default function TerminalPane(): JSX.Element {
           )}
         </span>
       </div>
-      {isTerminal ? <TerminalHostSlot id={activeId} /> : <AssistantPane />}
+      {isTerminal ? <TerminalHostSlot id={terminal.id} /> : <AssistantPane />}
     </div>
   )
 }

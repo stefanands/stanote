@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
 import { marked } from 'marked'
 import EditorPane from './components/EditorPane/EditorPane'
 import FileTree from './components/FileTree/FileTree'
 import TerminalPane from './components/TerminalPane/TerminalPane'
+import ThreadList from './components/TerminalPane/ThreadList'
 import SearchPanel from './components/SearchPanel/SearchPanel'
 import QuickOpen from './components/QuickOpen'
 import StatusBar from './components/StatusBar'
 import RadioCover from './components/RadioCover'
 import RadioYouTube from './components/RadioYouTube'
-import TabBar from './components/TabBar'
 import Icon, { type IconName } from './components/Icon'
 import {
   openFolderDialog,
@@ -26,9 +26,8 @@ import milkdownFrameDark from '@milkdown/crepe/theme/frame-dark.css?inline'
 import milkdownFrameLight from '@milkdown/crepe/theme/frame.css?inline'
 
 const LAYOUTS: { id: Layout; icon: IconName; key: TKey }[] = [
-  { id: 'editor-left', icon: 'layout-left', key: 'layoutEditorLeft' },
-  { id: 'editor-right', icon: 'layout-right', key: 'layoutEditorRight' },
-  { id: 'sidebar', icon: 'layout-sidebar', key: 'layoutSidebar' }
+  { id: 'left', icon: 'layout-left', key: 'layoutSidebarLeft' },
+  { id: 'right', icon: 'layout-right', key: 'layoutSidebarRight' }
 ]
 
 function usePersistedFlag(
@@ -91,11 +90,18 @@ function copyActivePath(): void {
   if (path) void navigator.clipboard.writeText(path)
 }
 
+/** Affiche ou masque la discussion (colonne centrale). */
+function toggleDiscussion(): void {
+  const ui = useUi.getState()
+  ui.setShowDiscussion(!ui.showDiscussion)
+}
+
 export default function App(): JSX.Element {
   const t = useT()
+  /** barre latérale (fils et fichiers) */
   const [showExplorer, setShowExplorer] = usePersistedFlag('stanote:showExplorer', true)
-  // Terminal masqué à chaque ouverture : on le rappelle au besoin (bouton >_).
-  const [showTerminal, setShowTerminal] = useState(false)
+  /** discussion : la colonne centrale */
+  const showTerminal = useUi((s) => s.showDiscussion)
   const sidebarView = useUi((s) => s.sidebarView)
   const layout = useUi((s) => s.layout)
   const theme = useTheme((s) => s.theme)
@@ -105,9 +111,6 @@ export default function App(): JSX.Element {
   const [copied, setCopied] = useState(false)
   /** vue double active dès qu'un onglet a été glissé dans la colonne de droite */
   const splitOpen = useTabs((s) => s.tabs.some((tab) => tab.pane === 1))
-  /** proportions des deux colonnes : les barres d'onglets de la barre de titre
-   *  s'y alignent, pour rester au-dessus de leur colonne au redimensionnement */
-  const [splitSizes, setSplitSizes] = useState<number[]>([50, 50])
 
   const onCopyPath = (): void => {
     copyActivePath()
@@ -206,7 +209,7 @@ export default function App(): JSX.Element {
         } else {
           setShowExplorer((v) => !v)
         }
-      } else if (action === 'toggleTerminal') setShowTerminal((v) => !v)
+      } else if (action === 'toggleTerminal') toggleDiscussion()
       else if (action.startsWith('layout:')) useUi.getState().setLayout(action.slice(7) as Layout)
     })
     return () => {
@@ -265,104 +268,57 @@ export default function App(): JSX.Element {
       setShowExplorer((v) => !v)
     }
   }
-  const toggleTerminal = (): void => setShowTerminal((v) => !v)
+  const toggleTerminal = toggleDiscussion
 
   const filesPane = sidebarView === 'search' ? <SearchPanel /> : <FileTree />
 
-  const filesTerminalColumn = (vId: string): JSX.Element => (
-    <PanelGroup direction="vertical" autoSaveId={vId}>
-      {showExplorer && (
-        <Panel key="files" id="files" order={1} minSize={10} defaultSize={55}>
-          {filesPane}
-        </Panel>
-      )}
-      {showExplorer && showTerminal && <PanelResizeHandle className="resize-handle horizontal" />}
-      {showTerminal && (
-        <Panel key="terminal" id="terminal" order={2} minSize={10} defaultSize={45}>
-          <TerminalPane />
-        </Panel>
-      )}
+  /* Barre latérale : les fils en haut, les fichiers (ou la recherche) dessous. */
+  const sidebarColumn = (
+    <PanelGroup direction="vertical" autoSaveId="stanote:side-v">
+      <Panel key="threads" id="threads" order={1} minSize={12} defaultSize={45}>
+        <ThreadList />
+      </Panel>
+      <PanelResizeHandle className="resize-handle horizontal" />
+      <Panel key="files" id="files" order={2} minSize={12} defaultSize={55}>
+        {filesPane}
+      </Panel>
     </PanelGroup>
   )
 
-  const rightShown = showExplorer || showTerminal
-
   /* Zone d'édition : une colonne, ou deux quand un onglet a été glissé à droite
      (vue double). Les deux colonnes sont redimensionnables. */
-  const editorArea = (vId: string): JSX.Element =>
-    splitOpen ? (
-      <PanelGroup direction="horizontal" autoSaveId={vId} onLayout={setSplitSizes}>
-        <Panel key="editor-0" id="editor-0" order={1} minSize={20}>
-          <EditorPane pane={0} />
-        </Panel>
-        <PanelResizeHandle className="resize-handle vertical" />
-        <Panel key="editor-1" id="editor-1" order={2} minSize={20}>
-          <EditorPane pane={1} />
-        </Panel>
-      </PanelGroup>
-    ) : (
-      <EditorPane pane={0} />
-    )
+  const editorArea = splitOpen ? (
+    <PanelGroup direction="horizontal" autoSaveId="stanote:notes-split">
+      <Panel key="editor-0" id="editor-0" order={1} minSize={20}>
+        <EditorPane pane={0} />
+      </Panel>
+      <PanelResizeHandle className="resize-handle vertical" />
+      <Panel key="editor-1" id="editor-1" order={2} minSize={20}>
+        <EditorPane pane={1} />
+      </Panel>
+    </PanelGroup>
+  ) : (
+    <EditorPane pane={0} />
+  )
 
+  /* Trois colonnes : barre, discussion, notes ; en miroir, les notes passent à
+     gauche et la barre à droite. La discussion reste au centre. */
   const renderLayout = (): JSX.Element => {
-    if (layout === 'editor-right') {
-      return (
-        <PanelGroup key="editor-right" direction="horizontal" autoSaveId="stanote:B-h">
-          {rightShown && (
-            <>
-              <Panel key="side" id="side" order={1} minSize={15} defaultSize={30}>
-                {filesTerminalColumn('stanote:B-v')}
-              </Panel>
-              <PanelResizeHandle className="resize-handle vertical" />
-            </>
-          )}
-          <Panel key="editor" id="editor" order={2} minSize={30} defaultSize={70}>
-            {editorArea('stanote:B-split')}
-          </Panel>
-        </PanelGroup>
-      )
-    }
-    if (layout === 'sidebar') {
-      return (
-        <PanelGroup key="sidebar" direction="horizontal" autoSaveId="stanote:C-h">
-          {showExplorer && (
-            <>
-              <Panel key="files" id="files" order={1} minSize={12} defaultSize={22}>
-                {filesPane}
-              </Panel>
-              <PanelResizeHandle className="resize-handle vertical" />
-            </>
-          )}
-          <Panel key="main" id="main" order={2} minSize={40}>
-            <PanelGroup direction="vertical" autoSaveId="stanote:C-v">
-              <Panel key="editor" id="editor" order={1} minSize={20}>
-                {editorArea('stanote:C-split')}
-              </Panel>
-              {showTerminal && <PanelResizeHandle className="resize-handle horizontal" />}
-              {showTerminal && (
-                <Panel key="terminal" id="terminal" order={2} minSize={10} defaultSize={35}>
-                  <TerminalPane />
-                </Panel>
-              )}
-            </PanelGroup>
-          </Panel>
-        </PanelGroup>
-      )
-    }
-    // editor-left (défaut)
+    const columns: { id: string; size: number; min: number; node: JSX.Element }[] = []
+    if (showExplorer) columns.push({ id: 'side', size: 20, min: 12, node: sidebarColumn })
+    if (showTerminal) columns.push({ id: 'discussion', size: 38, min: 20, node: <TerminalPane /> })
+    columns.push({ id: 'notes', size: 42, min: 25, node: editorArea })
+    if (layout === 'right') columns.reverse()
     return (
-      <PanelGroup key="editor-left" direction="horizontal" autoSaveId="stanote:A-h">
-        <Panel key="editor" id="editor" order={1} minSize={30} defaultSize={70}>
-          {editorArea('stanote:A-split')}
-        </Panel>
-        {rightShown && (
-          <>
-            <PanelResizeHandle className="resize-handle vertical" />
-            <Panel key="side" id="side" order={2} minSize={15} defaultSize={30}>
-              {filesTerminalColumn('stanote:A-v')}
+      <PanelGroup key={layout} direction="horizontal" autoSaveId={`stanote:cols-${layout}`}>
+        {columns.map((col, i) => (
+          <Fragment key={col.id}>
+            {i > 0 && <PanelResizeHandle className="resize-handle vertical" />}
+            <Panel id={col.id} order={i + 1} minSize={col.min} defaultSize={col.size}>
+              {col.node}
             </Panel>
-          </>
-        )}
+          </Fragment>
+        ))}
       </PanelGroup>
     )
   }
@@ -372,24 +328,7 @@ export default function App(): JSX.Element {
   return (
     <div className="app">
       <div className="titlebar">
-        {layout === 'editor-left' ? (
-          splitOpen ? (
-            // Vue double : une barre par colonne, sur la même ligne, chacune
-            // large comme sa colonne (d'où le suivi des proportions).
-            <div className="titlebar-tabs-split">
-              <div style={{ flexBasis: `${splitSizes[0] ?? 50}%` }}>
-                <TabBar variant="titlebar" pane={0} />
-              </div>
-              <div style={{ flexBasis: `${splitSizes[1] ?? 50}%` }}>
-                <TabBar variant="titlebar" pane={1} />
-              </div>
-            </div>
-          ) : (
-            <TabBar variant="titlebar" pane={0} />
-          )
-        ) : (
-          <span className="titlebar-spacer" />
-        )}
+        <span className="titlebar-spacer" />
         <div className="titlebar-actions">
           <button className="tbar-btn" title={t('copyPath')} onClick={onCopyPath}>
             <Icon name={copied ? 'check' : 'copy'} />

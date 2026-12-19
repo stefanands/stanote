@@ -1,6 +1,7 @@
-import type { ProviderStatus, Tier } from '../../shared/types'
+import type { ProviderStatus, SessionRestore, Tier } from '../../shared/types'
 import { NEEDS_LOGIN, resolveBin, runJsonl, runQuick, shorten } from './cli'
 import type { AssistantSession, Emit, Provider } from './types'
+import { rememberCommands } from './skills'
 
 /* Fournisseur Claude : pilote le CLI `claude` en mode headless
    (-p --output-format stream-json), conversation poursuivie entre les messages
@@ -11,9 +12,16 @@ import type { AssistantSession, Emit, Provider } from './types'
 /* Alias résolus par le CLI : toujours le dernier modèle de chaque famille. */
 const MODELS: Record<Tier, string> = { fast: 'haiku', standard: 'sonnet', reasoning: 'opus' }
 
-function createSession(): AssistantSession {
+function createSession(restore?: SessionRestore): AssistantSession {
   let run: { kill: () => void } | null = null
-  let sessionId: string | null = null
+  let sessionId: string | null = restore?.resumeId ?? null
+  /** Note le nouvel identifiant de session et le signale, pour qu'il soit
+   *  gardé avec le fil. */
+  const learn = (id: unknown, emit: Emit): void => {
+    if (typeof id !== 'string' || !id || id === sessionId) return
+    sessionId = id
+    emit({ type: 'resume', id })
+  }
 
   /** `withModel` faux : on laisse le CLI choisir son modèle par défaut. */
   const send = async (
@@ -53,7 +61,8 @@ function createSession(): AssistantSession {
       stdin: prompt,
       onMessage: (msg) => {
         if (msg['type'] === 'system' && msg['subtype'] === 'init') {
-          sessionId = (msg['session_id'] as string) ?? sessionId
+          learn(msg['session_id'], emit)
+          rememberCommands(cwd, msg['slash_commands'])
         } else if (msg['type'] === 'stream_event') {
           const ev = msg['event'] as { type?: string; delta?: { type?: string; text?: string } }
           if (ev?.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) {
@@ -81,7 +90,7 @@ function createSession(): AssistantSession {
           finished = true
           failed = msg['is_error'] === true
           failure = typeof msg['result'] === 'string' ? msg['result'] : ''
-          sessionId = (msg['session_id'] as string) ?? sessionId
+          learn(msg['session_id'], emit)
         }
       },
       onSilence: () => {
@@ -132,6 +141,13 @@ export const claudeProvider: Provider = {
   name: 'Claude',
   kind: 'agent',
   loginCommand: 'claude auth login',
+  login: {
+    bin: 'claude',
+    args: ['auth', 'login', '--claudeai'],
+    hosts: /(?:^|\.)(?:claude\.ai|claude\.com|anthropic\.com)$/,
+    captureBrowser: true,
+    acceptsCode: true
+  },
   tiers: { fast: 'Haiku', standard: 'Sonnet', reasoning: 'Opus' },
   status: async (): Promise<ProviderStatus> => {
     const bin = await resolveBin('claude')

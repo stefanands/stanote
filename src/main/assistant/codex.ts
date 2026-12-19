@@ -1,4 +1,4 @@
-import type { ProviderStatus, Tier } from '../../shared/types'
+import type { ProviderStatus, SessionRestore, Tier } from '../../shared/types'
 import { NEEDS_LOGIN, resolveBin, runJsonl, runQuick, shorten } from './cli'
 import type { AssistantSession, Emit, Provider } from './types'
 
@@ -27,9 +27,9 @@ interface CodexItem {
   tool?: string
 }
 
-function createSession(): AssistantSession {
+function createSession(restore?: SessionRestore): AssistantSession {
   let run: { kill: () => void } | null = null
-  let threadId: string | null = null
+  let threadId: string | null = restore?.resumeId ?? null
 
   const send = async (prompt: string, cwd: string, tier: Tier, emit: Emit): Promise<void> => {
     if (run) return
@@ -66,7 +66,11 @@ function createSession(): AssistantSession {
         const type = msg['type']
         const item = (msg['item'] ?? {}) as CodexItem
         if (type === 'thread.started') {
-          threadId = (msg['thread_id'] as string) ?? threadId
+          const id = msg['thread_id']
+          if (typeof id === 'string' && id && id !== threadId) {
+            threadId = id
+            emit({ type: 'resume', id })
+          }
         } else if (type === 'item.started' || type === 'item.completed') {
           if (item.type === 'agent_message' && type === 'item.completed' && item.text) {
             emit({ type: 'delta', text: (lastWasText ? '\n\n' : '') + item.text })
@@ -130,6 +134,15 @@ export const codexProvider: Provider = {
   name: 'Codex',
   kind: 'agent',
   loginCommand: 'codex login',
+  // `codex login` ouvre le navigateur et attend le retour sur une adresse
+  // locale : rien à recopier.
+  login: {
+    bin: 'codex',
+    args: ['login'],
+    hosts: /(?:^|\.)(?:openai\.com|chatgpt\.com)$/,
+    captureBrowser: false,
+    acceptsCode: false
+  },
   tiers: { fast: 'effort low', standard: 'effort medium', reasoning: 'effort high' },
   status: async (): Promise<ProviderStatus> => {
     const bin = await resolveBin('codex')

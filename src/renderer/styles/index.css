@@ -8,6 +8,7 @@
 :root,
 :root[data-theme='dark'] {
   --bg: #141617;
+  --grain-opacity: 0.07;
   --card-bg: #1c1f20;
   --card-border: #2b2f31;
   --bg-panel: #23282a;
@@ -45,6 +46,7 @@
 
 :root[data-theme='light'] {
   --bg: #fafafa;
+  --grain-opacity: 0.045;
   --card-bg: #f5f5f5;
   --card-border: #e7e7e7;
   --bg-panel: #ffffff;
@@ -100,6 +102,19 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
+}
+
+/* Grain : un bruit très léger posé sur toute la fenêtre, qui donne au fond
+   un aspect de papier. Il laisse passer les clics. */
+.app::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
 }
 
 /* Barre de titre — sans contour, fond fondu dans l'app */
@@ -196,7 +211,8 @@ body {
   overflow: hidden;
 }
 
-/* Arbre & terminal : cartes arrondies */
+/* Fils, arbre & discussion : cartes arrondies */
+.thread-pane,
 .filetree-pane,
 .terminal-pane {
   background: var(--card-bg);
@@ -390,6 +406,11 @@ body {
 }
 
 .icon-btn:hover {
+  color: var(--text);
+}
+
+/* Bouton bascule enclenché (ex. liste des fils affichée) */
+.icon-btn.active {
   color: var(--text);
 }
 
@@ -914,6 +935,45 @@ body {
 .milkdown-host .milkdown h6 {
   font-family: var(--font-title);
   font-weight: 700;
+}
+
+/* Tailles des titres : celles de Crepe (42 px pour un « # », 32 px pour un
+   « ### ») écrasent le corps de 16 px. Échelle resserrée, interligne et
+   marges réduits pour que le titre reste collé à son paragraphe. */
+.milkdown-host .milkdown .ProseMirror h1 {
+  font-size: 28px;
+  line-height: 36px;
+  margin-top: 22px;
+}
+
+.milkdown-host .milkdown .ProseMirror h2 {
+  font-size: 23px;
+  line-height: 30px;
+  margin-top: 18px;
+}
+
+.milkdown-host .milkdown .ProseMirror h3 {
+  font-size: 20px;
+  line-height: 27px;
+  margin-top: 15px;
+}
+
+.milkdown-host .milkdown .ProseMirror h4 {
+  font-size: 18px;
+  line-height: 25px;
+  margin-top: 13px;
+}
+
+.milkdown-host .milkdown .ProseMirror h5 {
+  font-size: 16.5px;
+  line-height: 24px;
+  margin-top: 12px;
+}
+
+.milkdown-host .milkdown .ProseMirror h6 {
+  font-size: 14px;
+  line-height: 22px;
+  margin-top: 12px;
 }
 
 /* Hiérarchie des titres : la taille seule ne suffit pas à lire la structure
@@ -1527,11 +1587,165 @@ body {
   }
 }
 
+/* Panneau assistant : la conversation occupe tout le panneau. */
 .assistant-pane {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* Fils : carte en haut de la barre latérale, au-dessus des fichiers. */
+.thread-new {
+  position: relative;
+}
+
+.thread-new-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 50;
+  min-width: 190px;
+  padding: 4px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px var(--overlay);
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+}
+
+.thread-new-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.thread-new-option:hover {
+  background: var(--hover);
+}
+
+.thread-new-hint {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.assistant-title-btn svg {
+  margin-left: 4px;
+  vertical-align: middle;
+  opacity: 0.7;
+}
+
+.thread-items {
+  list-style: none;
+  margin: 0;
+  padding: 6px 6px 8px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.thread-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 6px 6px 8px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+  cursor: pointer;
+  outline: none;
+}
+
+.thread-item:hover,
+.thread-item:focus-visible {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.thread-item.active {
+  background: var(--selected);
+  color: var(--text);
+}
+
+.thread-icon {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.thread-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-time {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--tab-passive);
+}
+
+.thread-busy {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  border-radius: 50%;
+  background: var(--provider, var(--accent));
+  animation: assistant-pulse 1.4s ease-in-out infinite;
+}
+
+/* Actions au survol, à la place de l'heure */
+.thread-actions {
+  display: none;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.thread-actions .icon-btn {
+  padding: 2px;
+}
+
+.thread-item:hover .thread-actions,
+.thread-item:focus-visible .thread-actions {
+  display: flex;
+}
+
+.thread-item:hover .thread-time,
+.thread-item:focus-visible .thread-time {
+  display: none;
+}
+
+.thread-rename {
+  flex: 1;
+  min-width: 0;
+  padding: 1px 5px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-panel);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  outline: none;
+}
+
+.thread-empty {
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .assistant-scroll {
@@ -1550,7 +1764,7 @@ body {
 }
 
 .assistant-msg {
-  font-size: 12.5px;
+  font-size: 13.75px;
   line-height: 1.55;
   max-width: 100%;
   overflow-wrap: break-word;
@@ -1579,7 +1793,7 @@ body {
 
 .assistant-msg.assistant code {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12.65px;
   background: var(--hover);
   border-radius: 3px;
   padding: 0.5px 4px;
@@ -1600,7 +1814,7 @@ body {
 .assistant-msg.assistant h1,
 .assistant-msg.assistant h2,
 .assistant-msg.assistant h3 {
-  font-size: 13px;
+  font-size: 14.3px;
   margin: 4px 0 6px;
 }
 
@@ -1865,6 +2079,47 @@ body {
   flex-shrink: 0;
 }
 
+/* Connexion en cours : ligne d'état, puis champ de code si la page en affiche un */
+.assistant-login-notice.login-flow {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.assistant-login-line,
+.assistant-login-code {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.assistant-login-notice .assistant-login-line .link-btn + .link-btn,
+.assistant-login-notice .assistant-login-code .link-btn {
+  margin-left: 0;
+}
+
+.assistant-login-code .hint {
+  color: inherit;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.assistant-login-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  font: inherit;
+  font-family: var(--font-mono, monospace);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+}
+
+.assistant-login-input:focus {
+  border-color: var(--accent);
+}
+
 /* Trace d'activité, repliée derrière un chevron */
 .assistant-tools-toggle {
   display: flex;
@@ -1907,18 +2162,19 @@ body {
 }
 
 .assistant-msg.tool {
-  font-size: 11.5px;
+  font-size: 12.65px;
   color: var(--text-dim);
   font-family: var(--font-mono);
 }
 
 .assistant-status {
-  font-size: 11.5px;
+  font-size: 12.65px;
   color: var(--text-dim);
   animation: assistant-pulse 1.4s ease-in-out infinite;
 }
 
 .assistant-input-row {
+  position: relative;
   display: flex;
   align-items: flex-end;
   gap: 6px;
@@ -1941,7 +2197,7 @@ body {
   border-radius: 8px;
   color: var(--text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13.75px;
   line-height: 1.45;
   padding: 7px 10px;
   outline: none;
@@ -2277,4 +2533,83 @@ body {
 .quickopen-item.selected {
   background: var(--selected);
   color: var(--text);
+}
+
+/* Suggestions de la saisie : fils à citer (@) et skills (/). */
+.composer-suggest {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(100% - 2px);
+  z-index: 20;
+  max-height: 260px;
+  display: flex;
+  flex-direction: column;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px var(--overlay);
+  overflow: hidden;
+}
+
+.composer-suggest-title {
+  padding: 6px 10px 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-dim);
+}
+
+.composer-suggest ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px 4px;
+  overflow-y: auto;
+}
+
+.composer-suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.composer-suggest-item.active {
+  background: var(--hover-strong);
+}
+
+.composer-suggest-icon {
+  flex-shrink: 0;
+  display: flex;
+  color: var(--text-dim);
+}
+
+.composer-suggest-label {
+  flex-shrink: 0;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-suggest-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.composer-suggest-empty {
+  padding: 4px 10px 8px;
+  font-size: 12px;
+  color: var(--text-dim);
 }

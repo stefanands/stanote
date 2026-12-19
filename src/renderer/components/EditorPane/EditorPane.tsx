@@ -9,7 +9,6 @@ import TabBar, { TAB_DRAG_TYPE } from '../TabBar'
 import Icon from '../Icon'
 import { fileKind, useTabs, type PaneId, type Tab } from '../../stores/tabs'
 import { openFolderDialog, useWorkspace } from '../../stores/workspace'
-import { useUi } from '../../stores/ui'
 import { useI18n, useT } from '../../i18n'
 
 interface Props {
@@ -130,7 +129,6 @@ export default function EditorPane({ pane = 0 }: Props): JSX.Element {
   const t = useT()
   const { rootPath } = useWorkspace()
   const { tabs, activeByPane, focusedPane, reloadFromDisk, keepMine } = useTabs()
-  const layout = useUi((s) => s.layout)
   /** HTML : aperçu rendu (défaut) ou code source éditable. */
   const [htmlAsCode, setHtmlAsCode] = useState(false)
   /** un onglet est glissé au-dessus de la moitié droite : ouvrirait la colonne */
@@ -207,7 +205,7 @@ export default function EditorPane({ pane = 0 }: Props): JSX.Element {
     >
       {/* En disposition « éditeur à gauche », les onglets vivent dans la barre
           de titre (les deux colonnes y sont côte à côte). */}
-      {layout !== 'editor-left' && <TabBar variant="pane" pane={pane} />}
+      <TabBar variant="pane" pane={pane} />
       {active?.conflict && (
         <div className="conflict-banner">
           <span>{t('conflictMsg')}</span>

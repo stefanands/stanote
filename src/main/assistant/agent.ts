@@ -251,12 +251,16 @@ function traceDetail(call: ToolCall): string | undefined {
 }
 
 /** Une conversation menée par l'agent de Stanote. */
-export function createAgentSession(chat: () => ChatFn): {
+export function createAgentSession(
+  chat: () => ChatFn,
+  /** historique d'un fil repris, à poursuivre */
+  initial: ChatMessage[] = []
+): {
   send: (prompt: string, cwd: string, emit: Emit) => void
   cancel: () => void
   reset: () => void
 } {
-  let history: ChatMessage[] = []
+  let history: ChatMessage[] = [...initial]
   let running: AbortController | null = null
 
   const run = async (prompt: string, cwd: string, emit: Emit): Promise<void> => {
