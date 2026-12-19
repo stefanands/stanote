@@ -3,7 +3,7 @@ import { useWorkspace } from '../../stores/workspace'
 import { useTheme } from '../../stores/theme'
 import { useUi } from '../../stores/ui'
 import { useTerminals } from '../../stores/terminals'
-import { isInstalled, useActiveProvider, useActiveThread, useAssistant } from '../../stores/assistant'
+import { isInstalled, useActiveProvider, useAssistant } from '../../stores/assistant'
 import { useT } from '../../i18n'
 import { lookOf } from '../../lib/providers'
 import Icon from '../Icon'
@@ -14,7 +14,6 @@ import {
   refreshTerminal,
   spawnTerminalIfNeeded,
   restartTerminal,
-  disposeTerminal,
   setTerminalTheme
 } from './terminalHost'
 
@@ -51,8 +50,6 @@ export default function TerminalPane(): JSX.Element {
   const t = useT()
   const theme = useTheme((s) => s.theme)
   const mode = useUi((s) => s.panelMode)
-  const setMode = useUi((s) => s.setPanelMode)
-  const assistantBusy = useActiveThread().busy
   const provider = useActiveProvider()
   // Un fournisseur désinstallé ne prête plus son nom ni sa couleur au panneau.
   const active = provider && isInstalled(provider) ? provider : null
@@ -79,11 +76,6 @@ export default function TerminalPane(): JSX.Element {
     if (mode === 'terminal' && !terminal) useTerminals.getState().show()
   }, [mode, terminal])
 
-  const closeTerminal = (id: string): void => {
-    useTerminals.getState().remove(id)
-    disposeTerminal(id)
-  }
-
   const isTerminal = mode === 'terminal' && terminal !== null
 
   return (
@@ -109,54 +101,19 @@ export default function TerminalPane(): JSX.Element {
           )}
         </span>
 
-        <span className="pane-header-actions">
-          {isTerminal ? (
-            <>
-              <button
-                className="icon-btn"
-                title={t('restartTerminal')}
-                onClick={() => restartTerminal(terminal.id)}
-              >
-                <Icon name="refresh" size={17} />
-              </button>
-              <button
-                className="icon-btn"
-                title={t('terminalClose')}
-                onClick={() => closeTerminal(terminal.id)}
-              >
-                <Icon name="close" size={15} />
-              </button>
-              <button
-                className={
-                  assistantBusy ? 'icon-btn assistant-btn assistant-pulse' : 'icon-btn assistant-btn'
-                }
-                title={t('askAssistant')}
-                onClick={() => setMode('assistant')}
-              >
-                <Icon name={look.icon} size={17} />
-              </button>
-            </>
-          ) : (
-            <>
-              {active && (
-                <button
-                  className="icon-btn"
-                  title={t('threadNew')}
-                  onClick={() => useAssistant.getState().newThread()}
-                >
-                  <Icon name="new-tab" size={17} />
-                </button>
-              )}
-              <button
-                className="icon-btn"
-                title={t('backToTerminal')}
-                onClick={() => useTerminals.getState().show()}
-              >
-                <Icon name="terminal" size={17} />
-              </button>
-            </>
-          )}
-        </span>
+        {/* En-tête épuré : nouveau fil, terminal, fermeture et retour à
+            l'assistant passent par la liste des fils. Le terminal garde sa relance. */}
+        {isTerminal && (
+          <span className="pane-header-actions">
+            <button
+              className="icon-btn"
+              title={t('restartTerminal')}
+              onClick={() => restartTerminal(terminal.id)}
+            >
+              <Icon name="refresh" size={17} />
+            </button>
+          </span>
+        )}
       </div>
       {isTerminal ? <TerminalHostSlot id={terminal.id} /> : <AssistantPane />}
     </div>
