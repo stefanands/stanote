@@ -107,7 +107,6 @@ export default function App(): JSX.Element {
   const theme = useTheme((s) => s.theme)
   const fontIndex = useFont((s) => s.index)
   const rootName = useWorkspace((s) => s.rootName)
-  const [layoutMenu, setLayoutMenu] = useState(false)
   const [copied, setCopied] = useState(false)
   /** vue double active dès qu'un onglet a été glissé dans la colonne de droite */
   const splitOpen = useTabs((s) => s.tabs.some((tab) => tab.pane === 1))
@@ -324,6 +323,7 @@ export default function App(): JSX.Element {
   }
 
   const currentLayoutIcon = LAYOUTS.find((l) => l.id === layout)?.icon ?? 'layout-left'
+  const nextLayout = LAYOUTS.find((l) => l.id !== layout) ?? LAYOUTS[0]
 
   return (
     <div className="app">
@@ -347,35 +347,14 @@ export default function App(): JSX.Element {
           >
             <Icon name="terminal" />
           </button>
-          <div className="layout-picker">
-            <button
-              className={layoutMenu ? 'tbar-btn active' : 'tbar-btn'}
-              title={t('layout')}
-              onClick={() => setLayoutMenu((v) => !v)}
-            >
-              <Icon name={currentLayoutIcon} />
-            </button>
-            {layoutMenu && (
-              <>
-                <div className="popover-backdrop" onClick={() => setLayoutMenu(false)} />
-                <div className="layout-menu">
-                  {LAYOUTS.map((l) => (
-                    <button
-                      key={l.id}
-                      className={l.id === layout ? 'layout-option active' : 'layout-option'}
-                      onClick={() => {
-                        useUi.getState().setLayout(l.id)
-                        setLayoutMenu(false)
-                      }}
-                    >
-                      <Icon name={l.icon} size={18} />
-                      <span>{t(l.key)}</span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
+          {/* Bascule directe entre la disposition et sa version miroir. */}
+          <button
+            className="tbar-btn"
+            title={`${t('layoutSwap')} (${t(nextLayout.key)})`}
+            onClick={() => useUi.getState().setLayout(nextLayout.id)}
+          >
+            <Icon name={currentLayoutIcon} />
+          </button>
         </div>
       </div>
 

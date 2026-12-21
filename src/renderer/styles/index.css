@@ -563,61 +563,11 @@ body {
   margin: 5px 8px;
 }
 
-/* Sélecteur de disposition */
-.layout-picker {
-  position: relative;
-  -webkit-app-region: no-drag;
-}
-
+/* Fond transparent qui ferme un menu au clic */
 .popover-backdrop {
   position: fixed;
   inset: 0;
   z-index: 90;
-}
-
-.layout-menu {
-  position: absolute;
-  top: 32px;
-  right: 0;
-  z-index: 95;
-  min-width: 190px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 5px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
-}
-
-.layout-option {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  color: var(--text);
-  font-size: 13px;
-  padding: 7px 10px;
-  cursor: pointer;
-}
-
-.layout-option svg {
-  color: var(--text-dim);
-  flex-shrink: 0;
-}
-
-.layout-option:hover {
-  background: var(--hover);
-}
-
-.layout-option.active {
-  color: var(--accent);
-}
-
-.layout-option.active svg {
-  color: var(--accent);
 }
 
 /* Saisie inline / overlay */
