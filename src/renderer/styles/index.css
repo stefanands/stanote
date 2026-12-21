@@ -1738,6 +1738,17 @@ body {
   margin: 0 0 8px;
 }
 
+/* Retrait des listes : sans lui, puces et numéros débordent à gauche du
+   message et les numéros à deux caractères sont rognés. */
+.assistant-msg.assistant ul,
+.assistant-msg.assistant ol {
+  padding-left: 1.6em;
+}
+
+.assistant-msg.assistant li + li {
+  margin-top: 2px;
+}
+
 .assistant-msg.assistant :last-child {
   margin-bottom: 0;
 }
