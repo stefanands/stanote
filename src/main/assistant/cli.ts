@@ -62,13 +62,13 @@ export function cliEnv(bin: string, extra: Record<string, string> = {}): NodeJS.
 }
 
 /** Lance un CLI, scripts .cmd compris sous Windows, sans fenêtre de console. */
-function launch(bin: string, args: string[], cwd: string | undefined, env: NodeJS.ProcessEnv): ChildProcess {
+export function launch(bin: string, args: string[], cwd: string | undefined, env: NodeJS.ProcessEnv): ChildProcess {
   return crossSpawn(bin, args, { cwd, env, windowsHide: true })
 }
 
 /** Arrête le CLI. Sous Windows, un .cmd tourne derrière cmd.exe : tuer cmd.exe
  *  seul laisserait l'agent tourner ; taskkill /T emporte toute l'arborescence. */
-function stop(proc: ChildProcess): void {
+export function stop(proc: ChildProcess): void {
   if (isWin && proc.pid) {
     execFile('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { windowsHide: true }, () => {})
   } else {

@@ -20,12 +20,11 @@ const labels = {
     paste: 'Coller',
     selectAll: 'Tout sélectionner',
     view: 'Affichage',
-    filesToggle: 'Fichiers',
-    terminalToggle: 'Terminal',
+    filesToggle: 'Fils et fichiers',
+    terminalToggle: 'Discussion',
     layout: 'Disposition',
-    layoutEditorLeft: 'Éditeur à gauche',
-    layoutEditorRight: 'Éditeur à droite',
-    layoutSidebar: 'Barre latérale',
+    layoutSidebarLeft: 'Fils à gauche, notes à droite',
+    layoutSidebarRight: 'Notes à gauche, fils à droite',
     reload: 'Recharger',
     devtools: 'Outils de développement',
     zoomIn: 'Agrandir',
@@ -52,12 +51,11 @@ const labels = {
     paste: 'Paste',
     selectAll: 'Select All',
     view: 'View',
-    filesToggle: 'Files',
-    terminalToggle: 'Terminal',
+    filesToggle: 'Threads and Files',
+    terminalToggle: 'Discussion',
     layout: 'Layout',
-    layoutEditorLeft: 'Editor Left',
-    layoutEditorRight: 'Editor Right',
-    layoutSidebar: 'Sidebar',
+    layoutSidebarLeft: 'Threads Left, Notes Right',
+    layoutSidebarRight: 'Notes Left, Threads Right',
     reload: 'Reload',
     devtools: 'Toggle Developer Tools',
     zoomIn: 'Zoom In',
@@ -144,19 +142,14 @@ function buildMenu(locale: Locale): void {
           label: l.layout,
           submenu: [
             {
-              label: l.layoutEditorLeft,
+              label: l.layoutSidebarLeft,
               accelerator: 'CmdOrCtrl+Alt+1',
-              click: () => send('layout:editor-left')
+              click: () => send('layout:left')
             },
             {
-              label: l.layoutEditorRight,
+              label: l.layoutSidebarRight,
               accelerator: 'CmdOrCtrl+Alt+2',
-              click: () => send('layout:editor-right')
-            },
-            {
-              label: l.layoutSidebar,
-              accelerator: 'CmdOrCtrl+Alt+3',
-              click: () => send('layout:sidebar')
+              click: () => send('layout:right')
             }
           ]
         },

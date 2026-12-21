@@ -1,5 +1,6 @@
 export type IconName =
   | 'files'
+  | 'threads'
   | 'terminal'
   | 'search'
   | 'refresh'
@@ -8,6 +9,7 @@ export type IconName =
   | 'sun'
   | 'moon'
   | 'chevron'
+  | 'chevron-down'
   | 'layout-left'
   | 'layout-right'
   | 'layout-sidebar'
@@ -35,7 +37,7 @@ export type IconName =
   | 'next'
   | 'disc'
   | 'radio'
-  | 'key'
+  | 'bolt'
   | 'robot'
   | 'brain'
   | 'wind'
@@ -44,18 +46,19 @@ export type IconName =
 
 const paths: Record<IconName, JSX.Element> = {
   chevron: <polyline points="6 3.5 10.5 8 6 12.5" />,
+  'chevron-down': <polyline points="3.5 6 8 10.5 12.5 6" />,
   'layout-left': (
     <>
-      <rect x="2" y="3" width="6.4" height="10" rx="1" />
-      <rect x="10" y="3" width="4" height="4.4" rx="1" />
-      <rect x="10" y="8.6" width="4" height="4.4" rx="1" />
+      <rect x="1.5" y="3" width="2.6" height="10" rx="0.8" />
+      <rect x="5.4" y="3" width="4" height="10" rx="0.8" />
+      <rect x="10.7" y="3" width="3.8" height="10" rx="0.8" />
     </>
   ),
   'layout-right': (
     <>
-      <rect x="7.6" y="3" width="6.4" height="10" rx="1" />
-      <rect x="2" y="3" width="4" height="4.4" rx="1" />
-      <rect x="2" y="8.6" width="4" height="4.4" rx="1" />
+      <rect x="11.9" y="3" width="2.6" height="10" rx="0.8" />
+      <rect x="6.6" y="3" width="4" height="10" rx="0.8" />
+      <rect x="1.5" y="3" width="3.8" height="10" rx="0.8" />
     </>
   ),
   'layout-sidebar': (
@@ -100,6 +103,13 @@ const paths: Record<IconName, JSX.Element> = {
     </>
   ),
   files: <path d="M2 4h4l1.3 1.6H14v7.4H2z" />,
+  /* « Fils » : deux bulles de conversation décalées */
+  threads: (
+    <>
+      <path d="M2.5 3h7.5v5.2H5.6L3.4 10V8.2h-.9z" />
+      <path d="M12 6.2h1.5v5.3h-.9v1.8l-2.2-1.8H6.6v-1.4" />
+    </>
+  ),
   copy: (
     <>
       <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
@@ -138,13 +148,8 @@ const paths: Record<IconName, JSX.Element> = {
   ),
   stop: <rect x="4.5" y="4.5" width="7" height="7" rx="1" />,
   /* Gammes de modèle : tâche simple, tâche complexe, raisonnement */
-  key: (
-    <>
-      <circle cx="5" cy="11" r="2.6" />
-      <path d="M6.9 9.1 13 3" />
-      <path d="m11 5 1.6 1.6M9.4 6.6l1.3 1.3" />
-    </>
-  ),
+  /* Gamme rapide : l'éclair. */
+  bolt: <path d="M9 1.8 4 9h3.6L7 14.2 12 7H8.4z" />,
   robot: (
     <>
       <rect x="2.8" y="5.5" width="10.4" height="7.5" rx="2" />

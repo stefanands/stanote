@@ -1,4 +1,4 @@
-import type { ProviderStatus, Tier } from '../../shared/types'
+import type { ProviderStatus, SessionRestore, Tier } from '../../shared/types'
 import { createAgentSession, TOOLS, type ChatFn, type ChatMessage, type ToolCall } from './agent'
 import { resolveBin } from './cli'
 import type { AssistantSession, Provider, ProviderState } from './types'
@@ -143,10 +143,14 @@ function chatWith(model: LocalModel, tier: Tier): ChatFn {
   }
 }
 
-function createSession(): AssistantSession {
+function createSession(restore?: SessionRestore): AssistantSession {
   let model: LocalModel | null = null
   let currentTier: Tier = 'standard'
-  const agent = createAgentSession(() => chatWith(model!, currentTier))
+  // Pas de session côté Ollama : on redonne l'historique texte du fil.
+  const agent = createAgentSession(
+    () => chatWith(model!, currentTier),
+    (restore?.history ?? []).map((m) => ({ role: m.role, content: m.text }))
+  )
   return {
     send: (prompt, cwd, tier, emit) => {
       void modelFor(tier).then((m) => {

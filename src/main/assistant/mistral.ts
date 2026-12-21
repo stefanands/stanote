@@ -1,7 +1,7 @@
 import { promises as fsp } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
-import type { ProviderStatus, Tier } from '../../shared/types'
+import type { ProviderStatus, SessionRestore, Tier } from '../../shared/types'
 import { NEEDS_LOGIN, resolveBin, runJsonl, shorten } from './cli'
 import type { AssistantSession, Emit, Provider } from './types'
 
@@ -73,13 +73,21 @@ interface VibeMessage {
   tool_calls?: { function?: { name?: string; arguments?: string } }[] | null
 }
 
-function createSession(): AssistantSession {
+/* Identifiant de reprise gardé avec le fil : la session Vibe et le nombre de
+   messages déjà montrés, « id:n ». */
+function parseResume(value: string | undefined): { id: string | null; shown: number } {
+  const m = value ? /^([A-Za-z0-9_-]+):(\d+)$/.exec(value) : null
+  return m ? { id: m[1], shown: Number(m[2]) } : { id: null, shown: 0 }
+}
+
+function createSession(restore?: SessionRestore): AssistantSession {
+  const resumed = parseResume(restore?.resumeId)
   let run: { kill: () => void } | null = null
   /** identifiant court de la dernière session, pour --resume */
-  let sessionId: string | null = null
+  let sessionId: string | null = resumed.id
   /* En reprise, Vibe réaffiche tout l'historique avant la suite : on saute les
      messages déjà montrés. */
-  let alreadyShown = 0
+  let alreadyShown = resumed.shown
 
   const send = async (prompt: string, cwd: string, tier: Tier, emit: Emit): Promise<void> => {
     if (run) return
@@ -150,6 +158,7 @@ function createSession(): AssistantSession {
         if (latest) {
           sessionId = latest.slice(latest.lastIndexOf('_') + 1)
           alreadyShown = seen
+          emit({ type: 'resume', id: `${sessionId}:${alreadyShown}` })
         }
         if (code === 0) return emit({ type: 'done', isError: false })
         const reason = stderr.replace(/<\/?vibe_stop_event>/g, '').trim()
