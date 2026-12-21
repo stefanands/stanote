@@ -4,6 +4,17 @@ All notable changes to Stanote are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## \[1.7.1] - 2026-12-21
+
+### Changed
+
+* The layout button in the title bar swaps the columns in one click instead of
+  opening a menu.
+
+### Fixed
+
+* The macOS build is signed and notarised again (1.7.0 shipped for Linux only).
+
 ## \[1.7.0] - 2026-12-21
 
 ### Added
