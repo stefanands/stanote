@@ -4,6 +4,39 @@ All notable changes to Stanote are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## \[1.7.0] - 2026-12-21
+
+### Added
+
+* Threads: each conversation with the assistant is kept per folder and listed
+  in the sidebar. Reopening Stanote resumes it where it stopped (native resume
+  for Claude, Codex and Mistral; history replayed for Ollama).
+
+* One-click sign-in to Claude and Codex from the panel, without a terminal.
+
+* The "+" of the thread list starts a thread with the chosen assistant, or
+  opens a terminal. Terminals appear in the list like threads, without tabs.
+
+* "@" in the message box cites another thread of the folder: its content is
+  sent along with the message. A title typed by hand works too.
+
+* "/" lists the assistant's skills and commands and inserts the chosen one
+  (Codex skills are inserted with their "$" prefix).
+
+### Changed
+
+* A single three-column layout: threads and files, then the conversation, then
+  the notes. A mirrored version puts the notes on the left (Cmd+Alt+1 and
+  Cmd+Alt+2).
+
+* The conversation header shows only the assistant's name; the terminal header
+  keeps only the restart button.
+
+* Chat text is 10% larger, Markdown headings sit closer to the body text, and
+  a light grain covers the background.
+
+* The quick model range uses a lightning bolt icon.
+
 ## \[1.6.4] - 2026-11-12
 
 ### Added
