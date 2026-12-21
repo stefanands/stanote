@@ -1,8 +1,8 @@
 <div align="center">
   <img src="build/icon.png" alt="Stanote" width="120" />
   <h1>Stanote</h1>
-  <p><strong>Un environnement de travail local pour écrire, structurer vos fichiers et utiliser l’IA dans le contexte de vos projets.</strong></p>
-  <p>Notes, documents, terminal et assistant IA réunis autour d’un même dossier.</p>
+  <p><strong>Un espace de travail local pour réfléchir, écrire et mener vos projets avec l’IA.</strong></p>
+  <p>Vos notes, vos dossiers et vos fils de discussion avec l’IA, réunis autour d’un même dossier.</p>
 </div>
 
 ---
@@ -22,11 +22,12 @@ Les fichiers restent sur votre Mac, dans leurs formats habituels. Stanote n’im
 
 - **Éditeur Markdown** — mise en forme directe pour les notes, documents, listes, tableaux et extraits de code. Plusieurs fichiers peuvent rester ouverts, avec sauvegarde automatique.
 - **Dossier de travail** — navigateur de fichiers, recherche plein texte, ouverture rapide, création, renommage et synchronisation avec les changements réalisés hors de l’application.
-- **IA dans le contexte du projet** — le panneau assistant travaille à partir du dossier ouvert, avec l’IA de votre choix : Claude, Mistral, Codex, ou Ollama en local. Une gamme s’adapte à chaque demande (tâche simple, tâche complexe, raisonnement), et l’assistant peut lire, modifier et créer les fichiers nécessaires au projet.
+- **Fils de discussion** : chaque conversation avec l’IA est gardée par dossier et reprend là où elle s’est arrêtée, avec l’assistant de votre choix : Claude, Codex, Mistral, ou Ollama en local. On cite un autre fil avec `@` pour en joindre le contenu, et on lance un skill avec `/`. L’assistant peut lire, modifier et créer les fichiers du dossier.
+- **Connexion en un clic** : Claude et Codex se connectent avec votre abonnement depuis le panneau, sans passer par le terminal.
 - **Fichiers texte et pages web** — les formats usuels s’ouvrent dans un éditeur adapté. Les pages HTML peuvent être consultées sous forme de rendu interactif ou modifiées directement.
-- **Terminal intégré** — exécutez vos commandes dans le dossier du projet, sans changer d’application.
+- **Terminaux à la demande** : ouverts depuis la liste des fils, comme un fil, ils exécutent vos commandes dans le dossier du projet.
 - **Consultation de documents** — aperçu des PDF, images et pages web au sein de l’interface.
-- **Interface configurable** — thèmes clair et sombre, choix de polices, dispositions de panneaux et fenêtres de projet indépendantes.
+- **Interface configurable** : trois colonnes (fils et fichiers, discussion, notes) qu’un clic inverse, thèmes clair et sombre, choix de polices et fenêtres de projet indépendantes.
 - **Radio intégrée** — un lecteur discret dans la barre de statut, partagé entre les fenêtres ouvertes.
 - **Données locales** — vos notes restent des fichiers Markdown et vos documents ne quittent pas votre machine.
 

@@ -1,7 +1,7 @@
 {
   "name": "stanote",
   "version": "1.7.1",
-  "description": "Stanote — éditeur markdown WYSIWYG + terminal + navigateur de fichiers",
+  "description": "Stanote : notes Markdown, dossiers et fils d'agents IA dans un même espace de travail",
   "main": "out/main/main.js",
   "author": "Stefana Andriason <stefana@barnabas-digital.fr>",
   "license": "MIT",
